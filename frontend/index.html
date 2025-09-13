@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Tareas</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { color: #333; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 8px; margin: 5px 0; background: #f4f4f4; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; }
+    button { margin-left: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Gestión de Tareas</h1>
+
+  <!-- Formulario para nueva tarea -->
+  <form id="taskForm">
+    <input type="text" id="taskInput" placeholder="Nueva tarea" required />
+    <button type="submit">Agregar</button>
+  </form>
+
+  <!-- Lista de tareas -->
+  <ul id="taskList"></ul>
+
+  <script>
+    const API_URL = "http://localhost:3000/tasks";
+    const taskList = document.getElementById("taskList");
+    const taskForm = document.getElementById("taskForm");
+    const taskInput = document.getElementById("taskInput");
+
+    //  Cargar tareas al iniciar
+    async function loadTasks() {
+      const res = await fetch(API_URL);
+      const tasks = await res.json();
+      taskList.innerHTML = "";
+      tasks.forEach(task => renderTask(task));
+    }
+
+    // Renderizar una tarea en la lista
+    function renderTask(task) {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span>${task.title}</span>
+        <div>
+          <button onclick="editTask(${task.id}, '${task.title}')">Editar</button>
+          <button onclick="deleteTask(${task.id})">Eliminar</button>
+        </div>
+      `;
+      taskList.appendChild(li);
+    }
+
+    //  Agregar tarea (POST)
+    taskForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = taskInput.value.trim();
+      if (!title) return;
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title })
+      });
+      const newTask = await res.json();
+      renderTask(newTask);
+      taskInput.value = "";
+    });
+
+    // Editar tarea (PUT)
+    async function editTask(id, currentTitle) {
+      const newTitle = prompt("Editar tarea:", currentTitle);
+      if (!newTitle) return;
+      const res = await fetch(`${API_URL}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTitle })
+      });
+      const updatedTask = await res.json();
+      loadTasks(); // recargar lista
+    }
+
+    //  Eliminar tarea (DELETE)
+    async function deleteTask(id) {
+      if (!confirm("¿Seguro que quieres eliminar esta tarea?")) return;
+      await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+      loadTasks(); // recargar lista
+    }
+
+    // Inicializar
+    loadTasks();
+  </script>
+</body>
+</html>
